@@ -1,0 +1,63 @@
+stages:
+  - lint
+  - test
+  - build
+  - eval
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.cache/uv"
+
+lint-backend:
+  stage: lint
+  image: python:3.12-slim
+  before_script:
+    - pip install uv
+    - cd backend && uv sync --frozen
+  script:
+    - uv run ruff check app tests ../evals scripts
+    - uv run ruff format --check app tests ../evals scripts
+    - uv run mypy app
+
+lint-frontend:
+  stage: lint
+  image: node:22-slim
+  before_script:
+    - cd frontend && npm ci
+  script:
+    - npm run lint
+    - npx tsc --noEmit
+
+test-backend:
+  stage: test
+  image: python:3.12-slim
+  before_script:
+    - pip install uv
+    - cd backend && uv sync --frozen
+  script:
+    - uv run pytest -m "not llm" --cov=app --cov-report=term-missing
+
+build-images:
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  script:
+    - docker build -t campaignpilot-backend ./backend
+    - docker build -t campaignpilot-frontend ./frontend
+  only:
+    - main
+
+run-evals:
+  stage: eval
+  image: python:3.12-slim
+  when: manual
+  before_script:
+    - pip install uv
+    - cd backend && uv sync --frozen
+  script:
+    - uv run python ../evals/run_evals.py --provider groq --repeats 1
+  artifacts:
+    paths:
+      - evals/results/
+      - docs/EVAL_RESULTS.md
