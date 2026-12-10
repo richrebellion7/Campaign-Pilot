@@ -11,10 +11,17 @@ Design notes       : Uses in-memory SQLite for fast unit/integration tests when 
 from collections.abc import Generator
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
+from langchain_core.callbacks import CallbackManagerForLLMRun
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic import Field
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.db.models import Base
 from scripts.generate_synthetic_data import seed_database
@@ -83,7 +90,12 @@ def create_sqlite_views(engine: Engine) -> None:
 @pytest.fixture()
 def db_engine() -> Generator[Engine, None, None]:
     """Yield an isolated in-memory SQLite engine with tables and analytical views."""
-    engine = create_engine("sqlite:///:memory:", future=True)
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+        future=True,
+    )
     Base.metadata.create_all(engine)
     create_sqlite_views(engine)
     try:
@@ -112,3 +124,34 @@ def seeded_session(db_session: Session, tmp_path: Path) -> tuple[Session, dict[s
     gt = seed_database(db_session, end_date=date(2026, 12, 10), ground_truth_path=gt_path)
     db_session.commit()
     return db_session, gt
+
+
+class FakeChatModel(BaseChatModel):
+    """Deterministic scripted chat model emitting predetermined tool calls and answers."""
+
+    responses: list[AIMessage]
+    cursor: int = 0
+    seen_messages: list[list[BaseMessage]] = Field(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        return "fake-chat-model"
+
+    def bind_tools(self, tools: Any, **kwargs: Any) -> "FakeChatModel":
+        """Return self since scripted AIMessages already specify tool_calls."""
+        return self
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        self.seen_messages.append(list(messages))
+        idx = min(self.cursor, len(self.responses) - 1)
+        self.cursor += 1
+        # Assign a unique message ID per turn so LangGraph's add_messages appends rather than
+        # replacing an earlier turn's AIMessage in place when responses repeat.
+        msg = self.responses[idx].model_copy(update={"id": f"fake-msg-{self.cursor}"})
+        return ChatResult(generations=[ChatGeneration(message=msg)])
