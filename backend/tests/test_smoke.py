@@ -1,24 +1,31 @@
 """
-Smoke tests verifying M0 scaffolding, settings loading, and health endpoint.
+Smoke tests verifying M0/M8 app factory, settings loading, and health endpoint.
 
-Role in the system : Baseline test suite ensuring the FastAPI app and config wire cleanly.
+Role in the system : Baseline test suite ensuring FastAPI app and config wire cleanly.
 Read this after    : backend/app/main.py
 Key functions      : test_health_endpoint_returns_ok, test_settings_load_defaults
-Design notes       : Runs without external Postgres or LLM dependencies.
+Design notes       : Uses the in-memory SQLite engine fixture for fast health checks.
 """
 
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine
+from sqlalchemy.orm import sessionmaker
 
 from app.config import Settings
 from app.main import create_app
 
 
-def test_health_endpoint_returns_ok() -> None:
-    """Verify GET /api/health returns 200 OK with status payload."""
-    client = TestClient(create_app())
+def test_health_endpoint_returns_ok(db_engine: Engine) -> None:
+    """Verify GET /api/health returns 200 OK with database reachability true."""
+    factory = sessionmaker(
+        bind=db_engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+    client = TestClient(create_app(session_factory=factory, start_scheduler=False))
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    payload = response.json()
+    assert payload["status"] == "ok"
+    assert payload["database"] is True
 
 
 def test_settings_load_defaults() -> None:
