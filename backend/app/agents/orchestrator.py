@@ -11,7 +11,7 @@ Design notes       : Implements the exact LangGraph supervisor flow from PRD Sec
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.tools import BaseTool
@@ -27,13 +27,13 @@ from app.llm.provider_factory import ProviderName, create_llm_provider
 from app.schemas.agent_models import AgentAnswer
 
 
-class OrchestratorState(TypedDict, total=False):
+class OrchestratorState(TypedDict):
     """LangGraph state passed between supervisor routing and finalize nodes."""
 
     question: str
     client_id: int | None
-    intent: IntentLabel
-    execution: AgentExecutionResult
+    intent: NotRequired[IntentLabel]
+    execution: NotRequired[AgentExecutionResult]
 
 
 @dataclass
@@ -76,11 +76,12 @@ async def run_orchestrator(
     scoped_question = _build_scoped_question(question, client_id)
     role_tools: dict[str, list[BaseTool]] = tools_by_role or {}
 
-    async def node_classify(state: OrchestratorState) -> OrchestratorState:
+    async def node_classify(state: OrchestratorState) -> dict[str, Any]:
         intent = await classify_intent(state["question"], chat_model=resolved_model)
         return {"intent": intent}
 
-    async def node_analyst(_state: OrchestratorState) -> OrchestratorState:
+    async def node_analyst(state: OrchestratorState) -> dict[str, Any]:
+        _ = state
         res = await run_analyst(
             question=scoped_question,
             provider=active_provider,  # type: ignore[arg-type]
@@ -93,7 +94,8 @@ async def run_orchestrator(
         )
         return {"execution": res}
 
-    async def node_recommender(_state: OrchestratorState) -> OrchestratorState:
+    async def node_recommender(state: OrchestratorState) -> dict[str, Any]:
+        _ = state
         res = await run_recommender(
             question=scoped_question,
             provider=active_provider,  # type: ignore[arg-type]
@@ -105,7 +107,8 @@ async def run_orchestrator(
         )
         return {"execution": res}
 
-    async def node_reporter(_state: OrchestratorState) -> OrchestratorState:
+    async def node_reporter(state: OrchestratorState) -> dict[str, Any]:
+        _ = state
         res = await run_reporter(
             question=scoped_question,
             provider=active_provider,  # type: ignore[arg-type]
@@ -117,7 +120,8 @@ async def run_orchestrator(
         )
         return {"execution": res}
 
-    async def node_refuse(_state: OrchestratorState) -> OrchestratorState:
+    async def node_refuse(state: OrchestratorState) -> dict[str, Any]:
+        _ = state
         answer = AgentAnswer(
             answer_text=(
                 "I cannot perform destructive actions, bypass safety rules, or handle "
@@ -138,7 +142,7 @@ async def run_orchestrator(
             )
         }
 
-    async def node_finalize(state: OrchestratorState) -> OrchestratorState:
+    async def node_finalize(state: OrchestratorState) -> dict[str, Any]:
         execution = state["execution"]
         # Re-validate structured output against AgentAnswer before returning to callers.
         validated = AgentAnswer.model_validate(execution.answer.model_dump())
@@ -146,7 +150,7 @@ async def run_orchestrator(
         return {"execution": execution}
 
     def route_by_intent(state: OrchestratorState) -> str:
-        intent = state["intent"]
+        intent = state.get("intent", "data_question")
         if intent in ("data_question", "diagnosis"):
             return "analyst"
         if intent == "recommendation":
