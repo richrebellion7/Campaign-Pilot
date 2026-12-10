@@ -1,5 +1,5 @@
 /**
- * Root landing page redirecting or linking to primary CampaignPilot workspaces.
+ * Root landing page redirecting users directly to the `/chat` analyst workspace.
  *
  * Role in the system : Initial entry view at `/`.
  * Read this after    : frontend/src/app/layout.tsx
@@ -7,13 +7,8 @@
  * Used by            : Next.js App Router
  */
 
+import { redirect } from "next/navigation";
+
 export default function HomePage() {
-  return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-2xl font-bold">CampaignPilot</h1>
-      <p className="mt-2 text-slate-600">
-        Agentic AI analyst for digital-marketing agencies.
-      </p>
-    </main>
-  );
+  redirect("/chat");
 }
