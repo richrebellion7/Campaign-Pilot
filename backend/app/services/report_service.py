@@ -19,11 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.models import Campaign, DailyMetric, Report
-from app.mcp_servers.reporting_server import (
-    build_weekly_report_payload,
-    deliver_report,
-    save_report_record,
-)
+from app.mcp_servers.reporting_queries import build_weekly_report_payload
+from app.mcp_servers.reporting_server import deliver_report, save_report_record
 from app.memory.faiss_store import FaissStore
 from app.schemas.tool_models import WeeklyReportSummary
 

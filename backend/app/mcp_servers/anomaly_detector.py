@@ -122,11 +122,12 @@ def _check_tracking_failure(camp: Campaign, rows: list[DailyMetric]) -> AnomalyF
 def _check_under_pacing(
     camp: Campaign, rows: list[DailyMetric], lookback_days: int
 ) -> AnomalyFinding | None:
-    """Detect campaigns consistently spending <65% of their daily budget (S7)."""
+    """Detect campaigns consistently spending below configured pacing threshold (S7)."""
     cutoff = rows[-1].date - timedelta(days=lookback_days)
     recent_lb = [r for r in rows if r.date > cutoff]
     avg_spend = sum(r.spend for r in recent_lb) / max(1, len(recent_lb))
-    if camp.daily_budget > 0 and (avg_spend / camp.daily_budget) < 0.65:
+    ratio_threshold = get_settings().under_pacing_ratio_threshold
+    if camp.daily_budget > 0 and (avg_spend / camp.daily_budget) < ratio_threshold:
         return AnomalyFinding(
             campaign_id=camp.id,
             campaign_name=camp.name,
@@ -155,11 +156,12 @@ def _check_saturation(camp: Campaign, rows: list[DailyMetric]) -> AnomalyFinding
     prev_spend = sum(r.spend for r in prev_21)
     rec_conv = sum(r.conversions for r in rec_21)
     prev_conv = sum(r.conversions for r in prev_21)
+    cfg = get_settings()
     if (
         prev_spend > 0
         and prev_conv > 0
-        and rec_spend >= prev_spend * 1.6
-        and rec_conv <= prev_conv * 1.25
+        and rec_spend >= prev_spend * cfg.saturation_spend_multiplier
+        and rec_conv <= prev_conv * cfg.saturation_conv_max_multiplier
     ):
         return AnomalyFinding(
             campaign_id=camp.id,

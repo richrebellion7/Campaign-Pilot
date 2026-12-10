@@ -131,6 +131,22 @@ class Settings(BaseSettings):
         gt=0.0,
         description="Z-score threshold used by deterministic anomaly detection.",
     )
+    under_pacing_ratio_threshold: float = Field(
+        default=0.65,
+        gt=0.0,
+        lt=1.0,
+        description="Flag under-pacing when avg daily spend falls below this fraction of budget.",
+    )
+    saturation_spend_multiplier: float = Field(
+        default=1.6,
+        gt=1.0,
+        description="Flag saturation when recent 21d spend grows by at least this multiplier.",
+    )
+    saturation_conv_max_multiplier: float = Field(
+        default=1.25,
+        gt=1.0,
+        description="Flag saturation only when conversions grow by at most this multiplier.",
+    )
     max_request_bytes: int = Field(
         default=2_097_152,
         ge=1024,
