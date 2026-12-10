@@ -37,7 +37,7 @@ async def run_analyst(
     chat_model: BaseChatModel | None = None,
     tools: list[BaseTool] | None = None,
     limits: RunLimits | None = None,
-    include_memory: bool = False,
+    include_memory: bool = True,
     on_event: EventCallback | None = None,
 ) -> AgentExecutionResult:
     """Run the Analyst agent for a single natural-language question.
