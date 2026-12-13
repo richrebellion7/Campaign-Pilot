@@ -18,7 +18,7 @@ from langchain_core.tools import BaseTool
 from app.agents.agent_runner import AgentExecutionResult, EventCallback, run_tool_agent
 from app.agents.run_limits import RunLimits
 from app.llm.provider_factory import ProviderName, create_llm_provider
-from app.mcp_client.mcp_tool_loader import load_tools_for_agent
+from app.mcp_client.mcp_tool_loader import open_tools_for_agent
 
 
 def load_reporter_prompt() -> str:
@@ -45,14 +45,24 @@ async def run_reporter(
         active_provider = provider or "groq"
         resolved_model = chat_model
 
-    resolved_tools = tools if tools is not None else await load_tools_for_agent("reporter")
+    if tools is not None:
+        return await run_tool_agent(
+            chat_model=resolved_model,
+            tools=tools,
+            system_prompt=load_reporter_prompt(),
+            user_question=question,
+            provider_name=active_provider,
+            limits=limits,
+            on_event=on_event,
+        )
 
-    return await run_tool_agent(
-        chat_model=resolved_model,
-        tools=resolved_tools,
-        system_prompt=load_reporter_prompt(),
-        user_question=question,
-        provider_name=active_provider,
-        limits=limits,
-        on_event=on_event,
-    )
+    async with open_tools_for_agent("reporter") as resolved_tools:
+        return await run_tool_agent(
+            chat_model=resolved_model,
+            tools=resolved_tools,
+            system_prompt=load_reporter_prompt(),
+            user_question=question,
+            provider_name=active_provider,
+            limits=limits,
+            on_event=on_event,
+        )

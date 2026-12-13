@@ -10,12 +10,20 @@ Design notes       : Runs purely in memory with zero LLM or subprocess calls.
 """
 
 import time
+from contextlib import asynccontextmanager
+from typing import Any
 
 import pytest
 
 from app.agents.run_limits import RunLimitExceeded, RunLimits, RunTracker
 from app.agents.untrusted_data import wrap_untrusted_tool_output
-from app.mcp_client.mcp_tool_loader import build_server_connections, load_tools_for_agent
+from app.mcp_client import mcp_tool_loader
+from app.mcp_client.mcp_tool_loader import (
+    MCPServerPool,
+    build_server_connections,
+    load_tools_for_agent,
+    open_tools_for_agent,
+)
 
 
 def test_wrap_untrusted_tool_output_flags_injection() -> None:
@@ -55,3 +63,46 @@ async def test_mcp_loader_blocks_unauthorized_server() -> None:
 
     with pytest.raises(PermissionError, match="not allowed"):
         await load_tools_for_agent("analyst", servers=("actions",))
+
+    with pytest.raises(PermissionError, match="not allowed"):
+        async with open_tools_for_agent("analyst", servers=("actions",)):
+            pass
+
+
+async def test_mcp_server_pool_reuses_sessions(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify MCPServerPool opens one session per server and closes cleanly."""
+    session_opens = 0
+    session_closes = 0
+
+    class FakeClient:
+        def __init__(self, **_kwargs: Any) -> None:
+            pass
+
+        @asynccontextmanager
+        async def session(self, server_name: str) -> Any:
+            nonlocal session_opens, session_closes
+            session_opens += 1
+            try:
+                yield f"session:{server_name}"
+            finally:
+                session_closes += 1
+
+    async def fake_load_mcp_tools(session: str, **_kwargs: Any) -> list[Any]:
+        return [f"tool:{session}"]
+
+    monkeypatch.setattr(mcp_tool_loader, "MultiServerMCPClient", FakeClient)
+    monkeypatch.setattr(mcp_tool_loader, "load_mcp_tools", fake_load_mcp_tools)
+
+    pool = MCPServerPool()
+    pool.enable()
+    first = await pool.get_tools(("ads_data",))
+    second = await pool.get_tools(("ads_data",))
+
+    assert first == ["tool:session:ads_data"]
+    assert second == ["tool:session:ads_data"]
+    assert session_opens == 1
+    assert session_closes == 0
+
+    await pool.close_all()
+    assert session_closes == 1
+    assert not pool.enabled

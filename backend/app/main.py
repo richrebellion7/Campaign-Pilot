@@ -10,6 +10,7 @@ Design notes       : Enforces optional API-key authentication, payload size limi
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Generator
 from contextlib import asynccontextmanager
 
@@ -30,6 +31,7 @@ from app.api.routes_settings import router as settings_router
 from app.config import Settings, get_settings
 from app.db.session import get_session
 from app.logging_setup import configure_logging
+from app.mcp_client.mcp_tool_loader import get_mcp_server_pool
 from app.services.weekly_report_scheduler import create_weekly_scheduler
 
 EXEMPT_AUTH_PATHS: frozenset[str] = frozenset({"/api/health", "/docs", "/openapi.json", "/redoc"})
@@ -56,9 +58,18 @@ def create_app(
         scheduler = create_weekly_scheduler(cfg) if start_scheduler else None
         if scheduler is not None:
             scheduler.start()
+        pool = get_mcp_server_pool()
+        warmup_task: asyncio.Task[None] | None = None
+        if start_scheduler:
+            pool.enable()
+            warmup_task = asyncio.create_task(pool.warm_up(), name="mcp-pool-warmup")
         try:
             yield
         finally:
+            if warmup_task is not None and not warmup_task.done():
+                warmup_task.cancel()
+                await asyncio.gather(warmup_task, return_exceptions=True)
+            await pool.close_all()
             if scheduler is not None:
                 scheduler.shutdown(wait=False)
 

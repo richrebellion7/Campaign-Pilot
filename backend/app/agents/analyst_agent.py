@@ -21,7 +21,7 @@ from langchain_core.tools import BaseTool
 from app.agents.agent_runner import AgentExecutionResult, EventCallback, run_tool_agent
 from app.agents.run_limits import RunLimits
 from app.llm.provider_factory import ProviderName, create_llm_provider
-from app.mcp_client.mcp_tool_loader import load_tools_for_agent
+from app.mcp_client.mcp_tool_loader import open_tools_for_agent
 
 
 def load_analyst_prompt() -> str:
@@ -60,21 +60,28 @@ async def run_analyst(
         active_provider = provider or "groq"
         resolved_model = chat_model
 
-    if tools is None:
-        servers: tuple[str, ...] = ("ads_data", "memory") if include_memory else ("ads_data",)
-        resolved_tools = await load_tools_for_agent("analyst", servers=servers)
-    else:
-        resolved_tools = tools
+    if tools is not None:
+        return await run_tool_agent(
+            chat_model=resolved_model,
+            tools=tools,
+            system_prompt=load_analyst_prompt(),
+            user_question=question,
+            provider_name=active_provider,
+            limits=limits,
+            on_event=on_event,
+        )
 
-    return await run_tool_agent(
-        chat_model=resolved_model,
-        tools=resolved_tools,
-        system_prompt=load_analyst_prompt(),
-        user_question=question,
-        provider_name=active_provider,
-        limits=limits,
-        on_event=on_event,
-    )
+    servers: tuple[str, ...] = ("ads_data", "memory") if include_memory else ("ads_data",)
+    async with open_tools_for_agent("analyst", servers=servers) as resolved_tools:
+        return await run_tool_agent(
+            chat_model=resolved_model,
+            tools=resolved_tools,
+            system_prompt=load_analyst_prompt(),
+            user_question=question,
+            provider_name=active_provider,
+            limits=limits,
+            on_event=on_event,
+        )
 
 
 def main() -> None:

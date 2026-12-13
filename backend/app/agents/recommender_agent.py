@@ -20,7 +20,7 @@ from langchain_core.tools import BaseTool
 from app.agents.agent_runner import AgentExecutionResult, EventCallback, run_tool_agent
 from app.agents.run_limits import RunLimits
 from app.llm.provider_factory import ProviderName, create_llm_provider
-from app.mcp_client.mcp_tool_loader import load_tools_for_agent
+from app.mcp_client.mcp_tool_loader import open_tools_for_agent
 
 
 def load_recommender_prompt() -> str:
@@ -64,17 +64,27 @@ async def run_recommender(
         active_provider = provider or "groq"
         resolved_model = chat_model
 
-    resolved_tools = tools if tools is not None else await load_tools_for_agent("recommender")
-
-    result = await run_tool_agent(
-        chat_model=resolved_model,
-        tools=resolved_tools,
-        system_prompt=load_recommender_prompt(),
-        user_question=question,
-        provider_name=active_provider,
-        limits=limits,
-        on_event=on_event,
-    )
+    if tools is not None:
+        result = await run_tool_agent(
+            chat_model=resolved_model,
+            tools=tools,
+            system_prompt=load_recommender_prompt(),
+            user_question=question,
+            provider_name=active_provider,
+            limits=limits,
+            on_event=on_event,
+        )
+    else:
+        async with open_tools_for_agent("recommender") as resolved_tools:
+            result = await run_tool_agent(
+                chat_model=resolved_model,
+                tools=resolved_tools,
+                system_prompt=load_recommender_prompt(),
+                user_question=question,
+                provider_name=active_provider,
+                limits=limits,
+                on_event=on_event,
+            )
 
     for action_id in _extract_action_ids_from_steps(result.steps):
         if action_id not in result.answer.proposed_action_ids:
