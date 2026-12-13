@@ -41,9 +41,20 @@ export function CsvUploadForm({ clients }: CsvUploadFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="text-base font-semibold text-slate-900">Import Campaign CSV</h2>
-      <p className="text-xs text-slate-500">
-        Required columns: date, campaign_name, channel, impressions, clicks, spend, conversions, revenue
-      </p>
+      <div className="space-y-1 text-xs text-slate-600">
+        <p>
+          <strong>Required columns:</strong>{" "}
+          <span className="font-mono">
+            date, campaign_name, channel, impressions, clicks, spend, conversions, revenue
+          </span>
+        </p>
+        <p>
+          <strong>Allowed channels:</strong>{" "}
+          <span className="font-mono">google_search, meta_ads, youtube, linkedin</span> ·{" "}
+          <strong>Date format:</strong> <span className="font-mono">YYYY-MM-DD</span> ·{" "}
+          <span>Non-negative numbers (clicks &le; impressions)</span>
+        </p>
+      </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <select
