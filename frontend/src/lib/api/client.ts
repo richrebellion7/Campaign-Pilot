@@ -13,6 +13,7 @@ import type {
   ClientSummary,
   CsvUploadResult,
   FinalAnswerPayload,
+  HealthStatus,
   MetricRow,
   ReportItem,
   TraceEvent,
@@ -34,6 +35,10 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(msg);
   }
   return (await resp.json()) as T;
+}
+
+export function getHealth(): Promise<HealthStatus> {
+  return requestJson<HealthStatus>("/api/health");
 }
 
 export function listClients(): Promise<ClientSummary[]> {

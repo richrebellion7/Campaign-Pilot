@@ -9,6 +9,7 @@
 
 "use client";
 
+import { FileSpreadsheet, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ReportViewer } from "@/components/reports/report-viewer";
 import { generateReports, listClients, listReports } from "@/lib/api/client";
@@ -64,21 +65,25 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Weekly Reports</h1>
-          <p className="text-sm text-slate-600">
-            Generate or refresh weekly summaries (leave week empty for latest 7 days, or pick a Q1
-            2026 week like 2026-03-23 for uploaded CSV data).
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            APScheduler + Slack / Outbox Delivery
+          </div>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Weekly Reports</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Generate or refresh summaries (leave week empty for latest 7 days, or pick a Q1 2026
+            week like 2026-03-23 for CSV data).
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm">
           <select
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700"
           >
             <option value="">All clients</option>
             {clients.map((c) => (
@@ -93,50 +98,72 @@ export default function ReportsPage() {
             value={weekStart}
             onChange={(e) => setWeekStart(e.target.value)}
             aria-label="Week start date"
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
           />
 
           <button
             type="button"
             disabled={generating}
             onClick={handleGenerateNow}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-indigo-700 hover:to-violet-700 disabled:opacity-50"
           >
-            {generating ? "Generating..." : "Generate now"}
+            {generating ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <RefreshCw className="h-4 w-4" />
+                Generate now
+              </>
+            )}
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           {error}
         </div>
       )}
 
-      <div className="grid gap-5 md:grid-cols-3">
-        <div className="space-y-2">
-          {reports.map((rep) => (
-            <button
-              key={rep.id}
-              type="button"
-              onClick={() => setSelected(rep)}
-              className={`w-full rounded-lg border p-3 text-left transition ${
-                selected?.id === rep.id
-                  ? "border-slate-900 bg-slate-900 text-white"
-                  : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
-              }`}
-            >
-              <div className="text-sm font-semibold">
-                {rep.client_name ?? `Client #${rep.client_id}`}
-              </div>
-              <div className="text-xs opacity-80">
-                {rep.period_start} .. {rep.period_end}
-              </div>
-            </button>
-          ))}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-2.5">
+          {reports.map((rep) => {
+            const active = selected?.id === rep.id;
+            return (
+              <button
+                key={rep.id}
+                type="button"
+                onClick={() => setSelected(rep)}
+                className={`w-full rounded-2xl border p-4 text-left transition ${
+                  active
+                    ? "border-indigo-600 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md"
+                    : "border-slate-200/80 bg-white text-slate-800 hover:border-indigo-200 hover:bg-indigo-50/40"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold">
+                    {rep.client_name ?? `Client #${rep.client_id}`}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                      active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    #{rep.id}
+                  </span>
+                </div>
+                <div className={`mt-1 text-xs ${active ? "text-indigo-100" : "text-slate-500"}`}>
+                  {rep.period_start} → {rep.period_end}
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="md:col-span-2">
+        <div className="lg:col-span-2">
           <ReportViewer report={selected} />
         </div>
       </div>

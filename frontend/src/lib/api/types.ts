@@ -113,3 +113,12 @@ export interface CsvUploadResult {
   campaigns_created: string[];
   errors: Array<{ row_number: number; error: string }>;
 }
+
+export interface HealthStatus {
+  status: "ok" | "degraded";
+  database: boolean;
+  database_detail: string;
+  llm_provider: string;
+  llm_reachable: boolean;
+  llm_detail: string;
+}
