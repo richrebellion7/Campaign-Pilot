@@ -87,13 +87,49 @@ def parse_agent_answer(raw_content: str, extra_caveats: list[str] | None = None)
 
 
 def _format_tool_output(result: Any) -> str:
-    """Serialize tool output deterministically before untrusted-data wrapping."""
+    """Serialize tool output deterministically, unwrapping MCP text content blocks."""
+    if (
+        isinstance(result, list)
+        and result
+        and all(
+            isinstance(item, dict)
+            and item.get("type") == "text"
+            and isinstance(item.get("text"), str)
+            for item in result
+        )
+    ):
+        texts = [str(item["text"]) for item in result]
+        if len(texts) == 1:
+            return texts[0]
+        try:
+            parsed_items = [json.loads(t) for t in texts]
+            return json.dumps(parsed_items, default=str)
+        except Exception:
+            return "\n".join(texts)
     if isinstance(result, str):
         return result
     try:
         return json.dumps(result, default=str)
     except TypeError:
         return str(result)
+
+
+def _recover_groq_agent_answer_tool_error(exc: Exception) -> AIMessage | None:
+    """Recover if a model emits `tool_use_failed` calling `agent_answer` as a pseudo-tool."""
+    msg = str(exc)
+    if "agent_answer" not in msg.lower() or "failed_generation" not in msg:
+        return None
+    marker = _extract_json_block(msg.split("failed_generation", 1)[1])
+    if not marker:
+        return None
+    try:
+        payload = json.loads(marker)
+        args = payload.get("arguments")
+        if isinstance(args, dict) and "answer_text" in args:
+            return AIMessage(content=json.dumps(args))
+    except Exception:
+        return None
+    return None
 
 
 async def _emit(callback: EventCallback | None, event: str, payload: dict[str, Any]) -> None:
@@ -120,7 +156,14 @@ async def run_tool_agent(
 
     async def model_node(state: AgentGraphState) -> dict[str, list[AnyMessage]]:
         tracker.check_before_step()
-        response = await bound_model.ainvoke(state["messages"])
+        try:
+            response = await bound_model.ainvoke(state["messages"])
+        except Exception as exc:
+            recovered = _recover_groq_agent_answer_tool_error(exc)
+            if recovered is not None:
+                tracker.record_step(0, 0)
+                return {"messages": [recovered]}
+            raise
         if isinstance(response, AIMessage):
             usage = extract_token_usage(response)
             tracker.record_step(usage.prompt_tokens, usage.completion_tokens)
