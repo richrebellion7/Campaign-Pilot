@@ -21,7 +21,7 @@ CampaignPilot is an agentic AI analyst for digital-marketing agencies. It answer
    make migrate
    make seed
    ```
-5. Open the UI at `http://localhost:3000` (API docs at `http://localhost:8000/docs`).
+5. Open the UI at `http://localhost:3001` (API docs at `http://localhost:8000/docs`).
 
 ## Key features
 
