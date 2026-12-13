@@ -116,14 +116,24 @@ def _format_tool_output(result: Any) -> str:
 
 def _recover_groq_agent_answer_tool_error(exc: Exception) -> AIMessage | None:
     """Recover if a model emits `tool_use_failed` calling `agent_answer` as a pseudo-tool."""
-    msg = str(exc)
-    if "agent_answer" not in msg.lower() or "failed_generation" not in msg:
-        return None
-    marker = _extract_json_block(msg.split("failed_generation", 1)[1])
-    if not marker:
+    raw_gen: str | None = None
+    body = getattr(exc, "body", None)
+    if isinstance(body, dict):
+        err = body.get("error")
+        if isinstance(err, dict) and isinstance(err.get("failed_generation"), str):
+            raw_gen = err["failed_generation"]
+
+    if raw_gen is None:
+        msg = str(exc)
+        if "agent_answer" not in msg.lower() or "failed_generation" not in msg:
+            return None
+        raw_gen = msg.split("failed_generation", 1)[1].replace("\\n", "\n")
+
+    candidate = _extract_json_block(raw_gen)
+    if not candidate:
         return None
     try:
-        payload = json.loads(marker)
+        payload = json.loads(candidate)
         args = payload.get("arguments")
         if isinstance(args, dict) and "answer_text" in args:
             return AIMessage(content=json.dumps(args))
