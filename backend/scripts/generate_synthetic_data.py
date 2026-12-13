@@ -14,12 +14,17 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete
-from sqlalchemy.orm import Session
+_BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(_BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_DIR))
+
+from sqlalchemy import delete  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db.models import (
     ActionAuditLog,

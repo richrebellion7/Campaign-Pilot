@@ -21,7 +21,7 @@ CampaignPilot is an agentic AI analyst for digital-marketing agencies. It answer
    make migrate
    make seed
    ```
-5. Open the UI at `http://localhost:3001` (API docs at `http://localhost:8000/docs`).
+5. Open the UI at `http://localhost:3001` (API docs at `http://localhost:8001/docs`).
 
 ## Key features
 
@@ -33,7 +33,7 @@ CampaignPilot is an agentic AI analyst for digital-marketing agencies. It answer
 
 ## Evaluation results
 
-| Metric | Groq (`llama-3.3-70b-versatile`) | Ollama (`llama3.1:8b`) |
+| Metric | Groq (`openai/gpt-oss-120b`) | Ollama (`llama3.1:8b`) |
 |---|---|---|
 | Overall task success rate | TBD (run make eval) | TBD (run make eval) |
 | Tool-call accuracy | TBD (run make eval) | TBD (run make eval) |

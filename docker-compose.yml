@@ -29,7 +29,7 @@ services:
       FAISS_INDEX_DIR: /app/data/faiss
       OUTBOX_DIR: /app/outbox
     ports:
-      - "8000:8000"
+      - "8001:8001"
     volumes:
       - backend_data:/app/data
       - backend_outbox:/app/outbox
@@ -43,7 +43,7 @@ services:
       dockerfile: Dockerfile
     container_name: campaignpilot-frontend
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8001}
     ports:
       - "3001:3001"
     depends_on:

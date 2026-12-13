@@ -162,6 +162,12 @@ def upgrade() -> None:
         role_sql = (_db_dir() / "readonly_role.sql").read_text(encoding="utf-8")
         op.execute(sa.text(views_sql))
         op.execute(sa.text(role_sql))
+    elif dialect == "sqlite":
+        sqlite_views = (_db_dir() / "sqlite_views.sql").read_text(encoding="utf-8")
+        for stmt in sqlite_views.split(";"):
+            cleaned = stmt.strip()
+            if cleaned:
+                op.execute(sa.text(cleaned))
 
 
 def downgrade() -> None:

@@ -11,10 +11,16 @@ Design notes       : Supports `--embedder local|hash` (default `local`) for flex
 from __future__ import annotations
 
 import argparse
+import sys
+from pathlib import Path
 
-from app.db.session import session_scope
-from app.memory.embedder import HashingEmbedder, LocalEmbedder, TextEmbedder
-from app.memory.faiss_store import FaissStore
+_BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(_BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_DIR))
+
+from app.db.session import session_scope  # noqa: E402
+from app.memory.embedder import HashingEmbedder, LocalEmbedder, TextEmbedder  # noqa: E402
+from app.memory.faiss_store import FaissStore  # noqa: E402
 
 
 def rebuild_index(use_hash_embedder: bool = False) -> int:

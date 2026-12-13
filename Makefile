@@ -20,7 +20,7 @@ seed:
 	cd backend && uv run python scripts/generate_synthetic_data.py
 
 dev:
-	cd backend && uv run uvicorn app.main:app --reload --port 8000
+	cd backend && uv run uvicorn app.main:app --reload --port 8001
 
 test:
 	cd backend && uv run pytest -m "not llm" --cov=app --cov-report=term-missing

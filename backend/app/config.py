@@ -42,15 +42,15 @@ class Settings(BaseSettings):
     )
     groq_api_key: str = Field(default="", description="Groq API key.")
     groq_model: str = Field(
-        default="llama-3.3-70b-versatile",
+        default="openai/gpt-oss-120b",
         description="Groq chat model supporting native tool calling.",
     )
     groq_input_price_per_m: float = Field(
-        default=0.59,
+        default=0.33,
         description="Groq input token price in USD per 1M tokens.",
     )
     groq_output_price_per_m: float = Field(
-        default=0.79,
+        default=0.71,
         description="Groq output token price in USD per 1M tokens.",
     )
     ollama_base_url: str = Field(
