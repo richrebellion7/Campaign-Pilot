@@ -79,6 +79,19 @@ def test_weekly_report_generates_outbox_and_is_idempotent(
     assert report2.id == report1.id
     assert delivery2["skipped"] is True
 
+    # Force refresh updates the existing report in place without duplicating.
+    report3, created3, delivery3 = generate_weekly_report_for_client(
+        session,
+        client_id=1,
+        week_start=date(2026, 12, 4),
+        store=store,
+        settings=settings,
+        force=True,
+    )
+    assert created3 is False
+    assert report3.id == report1.id
+    assert delivery3["refreshed"] is True
+
 
 def test_weekly_report_delivers_to_slack_when_configured(
     seeded_session: tuple[Session, dict[str, Any]],

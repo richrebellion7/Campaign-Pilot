@@ -73,10 +73,18 @@ export function listReports(clientId?: number): Promise<ReportItem[]> {
   return requestJson<ReportItem[]>(`/api/reports${query}`);
 }
 
-export function generateReports(clientId?: number): Promise<{ results: unknown[] }> {
+export function generateReports(
+  clientId?: number,
+  weekStart?: string,
+  force = true
+): Promise<{ results: unknown[] }> {
   return requestJson<{ results: unknown[] }>("/api/reports/generate", {
     method: "POST",
-    body: JSON.stringify({ client_id: clientId ?? null }),
+    body: JSON.stringify({
+      client_id: clientId ?? null,
+      week_start: weekStart || null,
+      force,
+    }),
   });
 }
 

@@ -74,6 +74,7 @@ class ReportGenerateRequest(BaseModel):
 
     client_id: int | None = None
     week_start: date | None = None
+    force: bool = False
 
 
 class ReportResponse(BaseModel):

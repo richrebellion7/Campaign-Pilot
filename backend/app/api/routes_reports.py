@@ -89,6 +89,7 @@ def post_generate_reports(
                 client_id=req.client_id,
                 week_start=req.week_start,
                 store=store,
+                force=req.force,
             )
             session.commit()
         except ValueError as exc:
@@ -109,6 +110,7 @@ def post_generate_reports(
         session=session,
         week_start=req.week_start,
         store=store,
+        force=req.force,
     )
     session.commit()
     return {"results": results}

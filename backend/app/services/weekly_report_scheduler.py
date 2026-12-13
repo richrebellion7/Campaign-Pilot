@@ -32,6 +32,7 @@ def run_weekly_reports_for_all_clients(
     week_start: date | None = None,
     store: FaissStore | None = None,
     settings: Settings | None = None,
+    force: bool = False,
 ) -> list[dict[str, Any]]:
     """Generate weekly reports for every client in the database."""
 
@@ -45,6 +46,7 @@ def run_weekly_reports_for_all_clients(
                 week_start=week_start,
                 store=store,
                 settings=settings,
+                force=force,
             )
             results.append(
                 {

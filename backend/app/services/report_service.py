@@ -111,12 +111,14 @@ def generate_weekly_report_for_client(
     week_start: date | None = None,
     store: FaissStore | None = None,
     settings: Settings | None = None,
+    force: bool = False,
 ) -> tuple[Report, bool, dict[str, Any]]:
-    """Generate and deliver a client weekly report idempotently.
+    """Generate and deliver a client weekly report idempotently (or refresh when `force=True`).
 
     Returns:
         Tuple of `(report, created_new, delivery_info)`. If a report already exists for
-        the same `(client_id, period_start, period_end)`, returns it without duplicating.
+        the same `(client_id, period_start, period_end)` and `force=False`, returns it
+        without duplicating. When `force=True`, recomputes the report from latest DB rows.
     """
     start_dt = week_start or default_week_start(session, client_id)
     end_dt = start_dt + timedelta(days=6)
@@ -128,7 +130,7 @@ def generate_weekly_report_for_client(
             Report.period_end == end_dt,
         )
     )
-    if existing is not None:
+    if existing is not None and not force:
         return (
             existing,
             False,
@@ -137,6 +139,14 @@ def generate_weekly_report_for_client(
 
     summary = build_weekly_report_payload(session, client_id, start_dt, store=store)
     markdown = render_weekly_report_markdown(summary)
+    if existing is not None:
+        existing.markdown_body = markdown
+        session.flush()
+        delivery = deliver_report(
+            session, client_id=client_id, report_id=existing.id, settings=settings
+        )
+        return existing, False, {**delivery, "refreshed": True}
+
     report = save_report_record(
         session=session,
         client_id=client_id,
