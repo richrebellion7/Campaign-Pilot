@@ -26,7 +26,7 @@ if str(_BACKEND_DIR) not in sys.path:
 from sqlalchemy import delete  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
-from app.db.models import (
+from app.db.models import (  # noqa: E402
     ActionAuditLog,
     AgentRun,
     Campaign,
@@ -36,8 +36,8 @@ from app.db.models import (
     ProposedAction,
     Report,
 )
-from app.db.session import session_scope
-from scripts.synthetic_catalog import (
+from app.db.session import session_scope  # noqa: E402
+from scripts.synthetic_catalog import (  # noqa: E402
     CAMPAIGN_SPECS,
     CHANNEL_BASELINES,
     CLIENTS_SPEC,
