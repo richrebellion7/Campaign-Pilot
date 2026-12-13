@@ -8,6 +8,7 @@
  */
 
 import type { Metadata } from "next";
+import { ChatProvider } from "@/components/chat/chat-context";
 import { NavBar } from "@/components/layout/nav-bar";
 import "./globals.css";
 
@@ -24,8 +25,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-gradient-to-b from-slate-50 via-slate-50 to-indigo-50/30 text-slate-900 antialiased">
-        <NavBar />
-        <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">{children}</main>
+        <ChatProvider>
+          <NavBar />
+          <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">{children}</main>
+        </ChatProvider>
       </body>
     </html>
   );

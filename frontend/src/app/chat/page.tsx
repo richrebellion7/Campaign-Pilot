@@ -8,12 +8,10 @@
 
 "use client";
 
-import { ArrowRight, Loader2, Send, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowRight, Loader2, RotateCcw, Send, ShieldAlert, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { AgentTracePanel } from "@/components/chat/agent-trace-panel";
-import { listClients, streamChat } from "@/lib/api/client";
-import type { ClientSummary, FinalAnswerPayload, TraceEvent } from "@/lib/api/types";
+import { useChatContext } from "@/components/chat/chat-context";
 
 const SAMPLE_PROMPTS = [
   {
@@ -44,39 +42,19 @@ const SAMPLE_PROMPTS = [
 ];
 
 export default function ChatPage() {
-  const [clients, setClients] = useState<ClientSummary[]>([]);
-  const [clientId, setClientId] = useState<string>("");
-  const [question, setQuestion] = useState("");
-  const [events, setEvents] = useState<TraceEvent[]>([]);
-  const [finalPayload, setFinalPayload] = useState<FinalAnswerPayload | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    listClients().then(setClients).catch(() => setClients([]));
-  }, []);
-
-  async function submitPrompt(promptText: string, overrideClientId?: string) {
-    if (!promptText.trim() || loading) return;
-    const activeClient = overrideClientId ?? clientId;
-    setLoading(true);
-    setError(null);
-    setEvents([]);
-    setFinalPayload(null);
-
-    try {
-      await streamChat(
-        promptText.trim(),
-        activeClient ? Number(activeClient) : null,
-        (evt) => setEvents((prev) => [...prev, evt]),
-        (payload) => setFinalPayload(payload)
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to stream answer.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const {
+    clients,
+    clientId,
+    question,
+    events,
+    finalPayload,
+    loading,
+    error,
+    setClientId,
+    setQuestion,
+    submitPrompt,
+    resetChat,
+  } = useChatContext();
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -158,6 +136,16 @@ export default function ChatPage() {
               {sample.label}
             </button>
           ))}
+          {(finalPayload || events.length > 0 || error) && !loading && (
+            <button
+              type="button"
+              onClick={resetChat}
+              className="ml-auto inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Clear
+            </button>
+          )}
         </div>
       </div>
 
