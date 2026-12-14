@@ -1,5 +1,7 @@
 # CampaignPilot
 
+**Live Demo:** https://campaign-pilot-flax.vercel.app
+
 CampaignPilot is an agentic AI analyst for digital-marketing agencies. It answers plain-English questions about ad-campaign performance, diagnoses anomalies, proposes human-approved budget actions, and generates weekly client reports using LangChain/LangGraph agents, Model Context Protocol (MCP) tool servers, FAISS vector memory, and switchable Groq (cloud) / Ollama (local) LLM backends.
 
 ## Quickstart (5 minutes)
