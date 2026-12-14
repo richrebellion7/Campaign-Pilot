@@ -1,0 +1,24 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    EMBEDDING_BACKEND=hash \
+    MCP_LAZY_WARMUP=true \
+    DATABASE_URL=sqlite:///./data/campaignpilot.db \
+    READONLY_DATABASE_URL=sqlite:///./data/campaignpilot.db \
+    FAISS_INDEX_DIR=/app/data/faiss \
+    OUTBOX_DIR=/app/outbox \
+    PORT=10000
+
+COPY requirements-render.txt ./
+RUN pip install --no-cache-dir -r requirements-render.txt
+
+COPY . .
+
+RUN mkdir -p /app/data/faiss /app/outbox
+
+EXPOSE 10000
+
+CMD ["sh", "-c", "python scripts/bootstrap_demo.py && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]

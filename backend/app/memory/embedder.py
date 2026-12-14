@@ -3,7 +3,7 @@ Local text embedding abstraction backed by sentence-transformers.
 
 Role in the system : Produces L2-normalized float32 embeddings for FAISS similarity search.
 Read this after    : backend/app/config.py
-Key functions      : TextEmbedder, LocalEmbedder, HashingEmbedder
+Key functions      : TextEmbedder, LocalEmbedder, HashingEmbedder, create_embedder
 Design notes       : Uses local sentence-transformers so embeddings work identically in both
                      Groq and Ollama modes (Groq has no embeddings API). Includes a fast
                      HashingEmbedder for deterministic offline unit tests without model downloads.
@@ -99,3 +99,13 @@ class HashingEmbedder(TextEmbedder):
                 bucket = int.from_bytes(digest, "little") % self._dim
                 mat[row_idx, bucket] += 1.0
         return _l2_normalize(mat)
+
+
+def create_embedder(backend: str | None = None) -> TextEmbedder:
+    """Instantiate the configured text embedder (`local` or lightweight `hash`)."""
+    selected = backend or get_settings().embedding_backend
+    if selected == "hash":
+        return HashingEmbedder()
+    if selected == "local":
+        return LocalEmbedder()
+    raise ValueError(f"Unsupported embedding backend: {selected}")

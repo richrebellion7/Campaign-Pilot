@@ -23,7 +23,7 @@ from app.agents.analyst_agent import run_analyst
 from app.db.models import Campaign, ProposedAction
 from app.mcp_servers.memory_server import mcp as memory_mcp
 from app.mcp_servers.memory_server import search_past_insights_data
-from app.memory.embedder import HashingEmbedder
+from app.memory.embedder import HashingEmbedder, LocalEmbedder, create_embedder
 from app.memory.faiss_store import FaissStore
 from app.memory.insight_writer import (
     record_approved_action_insight,
@@ -185,3 +185,9 @@ async def test_analyst_can_cite_seeded_insight(
     )
     assert result.status == "completed"
     assert result.answer.key_figures["insight_id"] == float(expected_insight["id"])
+
+
+def test_create_embedder_selects_configured_backend() -> None:
+    """Verify lightweight hash backend and local backend factory selection."""
+    assert isinstance(create_embedder("hash"), HashingEmbedder)
+    assert isinstance(create_embedder("local"), LocalEmbedder)

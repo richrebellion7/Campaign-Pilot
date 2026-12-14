@@ -62,7 +62,8 @@ def create_app(
         warmup_task: asyncio.Task[None] | None = None
         if start_scheduler:
             pool.enable()
-            warmup_task = asyncio.create_task(pool.warm_up(), name="mcp-pool-warmup")
+            if not cfg.lazy_mcp_warmup:
+                warmup_task = asyncio.create_task(pool.warm_up(), name="mcp-pool-warmup")
         try:
             yield
         finally:

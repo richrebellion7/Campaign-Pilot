@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     )
 
     # ---- Section: Vector memory ----
+    embedding_backend: Literal["local", "hash"] = Field(
+        default="local",
+        description="Embedding backend (`local` sentence-transformers or lightweight `hash`).",
+    )
     embedding_model: str = Field(
         default="sentence-transformers/all-MiniLM-L6-v2",
         description="Local embedding model used for FAISS vector memory.",
@@ -151,6 +155,10 @@ class Settings(BaseSettings):
         default=2_097_152,
         ge=1024,
         description="Maximum HTTP request payload size in bytes (default 2 MiB).",
+    )
+    lazy_mcp_warmup: bool = Field(
+        default=False,
+        description="Defer spawning MCP stdio servers until first tool use (low-RAM hosts).",
     )
 
     # ---- Section: API security ----

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db.models import Insight
-from app.memory.embedder import LocalEmbedder, TextEmbedder
+from app.memory.embedder import TextEmbedder, create_embedder
 from app.schemas.tool_models import InsightMatch
 
 
@@ -48,7 +48,7 @@ class FaissStore:
         embedder: TextEmbedder | None = None,
     ) -> None:
         self.index_dir = index_dir or get_settings().faiss_index_dir
-        self.embedder: TextEmbedder = embedder or LocalEmbedder()
+        self.embedder: TextEmbedder = embedder or create_embedder()
         self._index: Any = None
         self._metadata: list[IndexedInsightMeta] = []
 
