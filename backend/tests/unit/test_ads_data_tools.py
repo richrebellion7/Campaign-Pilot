@@ -122,6 +122,7 @@ async def test_fastmcp_server_registers_all_seven_tools() -> None:
         "list_clients",
         "list_campaigns",
         "get_campaign_metrics",
+        "get_campaign_scoreboard",
         "compare_channels",
         "detect_anomalies",
         "run_readonly_sql",

@@ -17,16 +17,23 @@ from pathlib import Path
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.tools import BaseTool
 
-from app.agents.agent_runner import AgentExecutionResult, EventCallback, run_tool_agent
+from app.agents.agent_runner import (
+    AgentExecutionResult,
+    EventCallback,
+    append_runtime_context,
+    run_tool_agent,
+)
 from app.agents.run_limits import RunLimits
 from app.llm.provider_factory import ProviderName, create_llm_provider
 from app.mcp_client.mcp_tool_loader import open_tools_for_agent
 
+_UNUSED_RECOMMENDER_TOOLS: frozenset[str] = frozenset({"get_data_dictionary", "run_readonly_sql"})
+
 
 def load_recommender_prompt() -> str:
-    """Read the Recommender system prompt Markdown file."""
+    """Read the Recommender system prompt Markdown file with current runtime date context."""
     prompt_path = Path(__file__).resolve().parent / "prompts" / "recommender.md"
-    return prompt_path.read_text(encoding="utf-8")
+    return append_runtime_context(prompt_path.read_text(encoding="utf-8"))
 
 
 def _extract_action_ids_from_steps(steps: list[dict[str, object]]) -> list[int]:
@@ -76,9 +83,10 @@ async def run_recommender(
         )
     else:
         async with open_tools_for_agent("recommender") as resolved_tools:
+            focused_tools = [t for t in resolved_tools if t.name not in _UNUSED_RECOMMENDER_TOOLS]
             result = await run_tool_agent(
                 chat_model=resolved_model,
-                tools=resolved_tools,
+                tools=focused_tools,
                 system_prompt=load_recommender_prompt(),
                 user_question=question,
                 provider_name=active_provider,

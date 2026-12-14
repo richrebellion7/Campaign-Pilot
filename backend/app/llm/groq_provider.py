@@ -35,12 +35,16 @@ class GroqProvider(LLMProvider):
         """Instantiate ChatGroq configured for deterministic tool calling."""
         if not self.api_key:
             raise LLMProviderError("GROQ_API_KEY is not configured.")
+        kwargs: dict[str, str] = {}
+        if self.model_name.startswith("openai/gpt-oss"):
+            kwargs["reasoning_effort"] = "low"
         return ChatGroq(
             model=self.model_name,
             api_key=SecretStr(self.api_key),
             temperature=temperature,
             timeout=self.timeout_seconds,
             max_retries=2,
+            **kwargs,  # type: ignore[arg-type]
         )
 
     def check_health(self) -> tuple[bool, str]:

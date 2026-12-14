@@ -16,6 +16,7 @@ import json
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Annotated, Any, TypedDict
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -86,6 +87,28 @@ def parse_agent_answer(raw_content: str, extra_caveats: list[str] | None = None)
     )
 
 
+def append_runtime_context(prompt: str, reference_date: date | None = None) -> str:
+    """Append current ISO date and standard relative windows to keep tool queries accurate."""
+    today = reference_date or date.today()
+    d7 = (today - timedelta(days=6)).isoformat()
+    d14 = (today - timedelta(days=13)).isoformat()
+    d30 = (today - timedelta(days=29)).isoformat()
+    return (
+        f"{prompt.rstrip()}\n\n# Runtime dates\n"
+        f"Today is {today.isoformat()}. Standard windows: "
+        f"7d={d7}..{today.isoformat()}, 14d={d14}..{today.isoformat()}, "
+        f"30d={d30}..{today.isoformat()}."
+    )
+
+
+def _compact_json_str(text: str) -> str:
+    """Minify valid JSON strings to avoid wasting tokens on pretty-print whitespace."""
+    try:
+        return json.dumps(json.loads(text), separators=(",", ":"), default=str)
+    except Exception:
+        return text
+
+
 def _format_tool_output(result: Any) -> str:
     """Serialize tool output deterministically, unwrapping MCP text content blocks."""
     if (
@@ -100,16 +123,16 @@ def _format_tool_output(result: Any) -> str:
     ):
         texts = [str(item["text"]) for item in result]
         if len(texts) == 1:
-            return texts[0]
+            return _compact_json_str(texts[0])
         try:
             parsed_items = [json.loads(t) for t in texts]
-            return json.dumps(parsed_items, default=str)
+            return json.dumps(parsed_items, separators=(",", ":"), default=str)
         except Exception:
             return "\n".join(texts)
     if isinstance(result, str):
-        return result
+        return _compact_json_str(result)
     try:
-        return json.dumps(result, default=str)
+        return json.dumps(result, separators=(",", ":"), default=str)
     except TypeError:
         return str(result)
 

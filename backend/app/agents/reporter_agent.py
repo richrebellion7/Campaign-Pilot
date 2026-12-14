@@ -15,16 +15,21 @@ from pathlib import Path
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.tools import BaseTool
 
-from app.agents.agent_runner import AgentExecutionResult, EventCallback, run_tool_agent
+from app.agents.agent_runner import (
+    AgentExecutionResult,
+    EventCallback,
+    append_runtime_context,
+    run_tool_agent,
+)
 from app.agents.run_limits import RunLimits
 from app.llm.provider_factory import ProviderName, create_llm_provider
 from app.mcp_client.mcp_tool_loader import open_tools_for_agent
 
 
 def load_reporter_prompt() -> str:
-    """Read the Reporter system prompt Markdown file."""
+    """Read the Reporter system prompt Markdown file with current runtime date context."""
     prompt_path = Path(__file__).resolve().parent / "prompts" / "reporter.md"
-    return prompt_path.read_text(encoding="utf-8")
+    return append_runtime_context(prompt_path.read_text(encoding="utf-8"))
 
 
 async def run_reporter(

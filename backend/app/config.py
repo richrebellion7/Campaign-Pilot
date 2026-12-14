@@ -104,7 +104,7 @@ class Settings(BaseSettings):
         description="Wall-clock timeout in seconds for a single agent run.",
     )
     agent_max_tokens: int = Field(
-        default=16000,
+        default=24000,
         ge=500,
         description="Per-run token cap (prompt + completion) before halting.",
     )

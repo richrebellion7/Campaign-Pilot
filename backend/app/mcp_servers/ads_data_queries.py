@@ -259,3 +259,47 @@ def execute_readonly_sql(
         truncated=len(rows) >= row_cap,
         rows=rows,
     )
+
+
+def get_campaign_scoreboard_data(
+    session: Session,
+    client_id: int,
+    start_date: date,
+    end_date: date,
+) -> list[dict[str, Any]]:
+    """Return one compact performance row per campaign for fast multi-campaign comparison."""
+    campaigns = session.scalars(
+        select(Campaign).where(Campaign.client_id == client_id).order_by(Campaign.id)
+    ).all()
+    metrics = session.scalars(
+        select(DailyMetric)
+        .join(Campaign, Campaign.id == DailyMetric.campaign_id)
+        .where(
+            Campaign.client_id == client_id,
+            DailyMetric.date >= start_date,
+            DailyMetric.date <= end_date,
+        )
+    ).all()
+    by_camp: dict[int, list[DailyMetric]] = defaultdict(list)
+    for row in metrics:
+        by_camp[row.campaign_id].append(row)
+
+    board: list[dict[str, Any]] = []
+    for camp in campaigns:
+        agg = _bucket_to_metric_row(f"{start_date}..{end_date}", by_camp.get(camp.id, []))
+        board.append(
+            {
+                "campaign_id": camp.id,
+                "name": camp.name,
+                "channel": camp.channel,
+                "status": camp.status,
+                "daily_budget": camp.daily_budget,
+                "spend": agg.spend,
+                "conversions": agg.conversions,
+                "revenue": agg.revenue,
+                "cpa": agg.cpa,
+                "roas": agg.roas,
+            }
+        )
+    board.sort(key=lambda item: float(item["spend"]), reverse=True)
+    return board
