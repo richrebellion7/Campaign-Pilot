@@ -80,9 +80,11 @@ def create_app(
         lifespan=lifespan,
     )
 
+    cors_list = [origin.strip() for origin in cfg.cors_origins.split(",") if origin.strip()]
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3001", "http://127.0.0.1:3001"],
+        allow_origins=cors_list,
+        allow_origin_regex=cfg.cors_origin_regex or None,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

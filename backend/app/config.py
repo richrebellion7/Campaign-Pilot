@@ -158,6 +158,14 @@ class Settings(BaseSettings):
         default="",
         description="Optional API key checked via X-API-Key header when non-empty.",
     )
+    cors_origins: str = Field(
+        default="http://localhost:3001,http://127.0.0.1:3001",
+        description="Comma-separated list of allowed CORS origins.",
+    )
+    cors_origin_regex: str = Field(
+        default=r"https://.*\.vercel\.app",
+        description="Optional regex matching allowed frontend preview/production origins.",
+    )
 
 
 @lru_cache(maxsize=1)

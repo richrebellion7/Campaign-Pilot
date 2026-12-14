@@ -24,6 +24,7 @@ services:
     env_file:
       - .env
     environment:
+      PORT: "8001"
       DATABASE_URL: postgresql+psycopg://campaignpilot:campaignpilot@postgres:5432/campaignpilot
       READONLY_DATABASE_URL: postgresql+psycopg://readonly_agent:readonly_agent@postgres:5432/campaignpilot
       FAISS_INDEX_DIR: /app/data/faiss
